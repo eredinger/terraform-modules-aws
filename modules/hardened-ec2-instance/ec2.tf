@@ -1,18 +1,19 @@
 resource "aws_instance" "instance" {
+  # checkov:skip=CKV_AWS_79:IMDS is disabled by default or enforced to IMDSv2 when enabled
   ami                                  = var.ami
   instance_type                        = var.instance_type
   availability_zone                    = var.availability_zone
-  key_name                             = var.key_name
-  vpc_security_group_ids               = var.vpc_security_group_ids
+  key_name                             = local.key_name
+  vpc_security_group_ids               = concat(var.vpc_security_group_ids, [for sg in aws_security_group.instance : sg.id])
   subnet_id                            = var.subnet_id
   associate_public_ip_address          = var.associate_public_ip_address
   private_ip                           = var.private_ip
   secondary_private_ips                = var.secondary_private_ips
-  tags                                 = var.tags
+  tags                                 = merge(var.tags, { Name = local.instance_name })
   user_data                            = var.user_data
   user_data_replace_on_change          = var.user_data_replace_on_change
   tenancy                              = var.tenancy
-  iam_instance_profile                 = var.iam_instance_profile
+  iam_instance_profile                 = var.enable_ssm ? aws_iam_instance_profile.ssm[0].name : var.iam_instance_profile
   monitoring                           = var.monitoring
   ebs_optimized                        = var.ebs_optimized
   disable_api_termination              = var.disable_api_termination
@@ -29,10 +30,10 @@ resource "aws_instance" "instance" {
   disable_api_stop                     = var.disable_api_stop
 
   metadata_options {
-    http_tokens                 = var.metadata_http_tokens
-    http_endpoint               = var.metadata_http_endpoint
-    http_put_response_hop_limit = var.metadata_http_put_response_hop_limit
-    instance_metadata_tags      = var.metadata_instance_metadata_tags
+    http_endpoint               = var.metadata_options.http_endpoint
+    http_put_response_hop_limit = var.metadata_options.http_put_response_hop_limit
+    instance_metadata_tags      = var.metadata_options.instance_metadata_tags
+    http_tokens                 = var.metadata_options.http_endpoint == "enabled" ? "required" : "optional"
   }
 
   root_block_device {
@@ -42,7 +43,7 @@ resource "aws_instance" "instance" {
     encrypted             = var.root_block_device.encrypted
     iops                  = var.root_block_device.iops
     throughput            = var.root_block_device.throughput
-    kms_key_id            = var.root_block_device.kms_key_id
+    kms_key_id            = var.root_block_device.kms_key_id != null ? var.root_block_device.kms_key_id : (var.vpc_id != null && var.use_customer_managed_kms ? aws_kms_key.instance["create"].id : null)
   }
 
   dynamic "ebs_block_device" {
@@ -56,6 +57,7 @@ resource "aws_instance" "instance" {
       iops                  = ebs_block_device.value.iops
       snapshot_id           = ebs_block_device.value.snapshot_id
       throughput            = ebs_block_device.value.throughput
+      kms_key_id            = ebs_block_device.value.kms_key_id != null ? ebs_block_device.value.kms_key_id : (var.vpc_id != null && var.use_customer_managed_kms ? aws_kms_key.instance["create"].id : null)
     }
   }
 
@@ -98,4 +100,3 @@ resource "aws_instance" "instance" {
     }
   }
 }
-

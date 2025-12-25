@@ -189,3 +189,49 @@ output "vpc_security_group_ids" {
   description = "The associated VPC security group IDs"
   value       = aws_instance.instance.vpc_security_group_ids
 }
+
+
+output "security_group_id" {
+  description = "The ID of the created security group"
+  value       = try(aws_security_group.instance["create"].id, null)
+}
+
+output "security_group_arn" {
+  description = "The ARN of the created security group"
+  value       = try(aws_security_group.instance["create"].arn, null)
+}
+
+output "security_group_name" {
+  description = "The name of the created security group"
+  value       = try(aws_security_group.instance["create"].name, null)
+}
+
+output "kms_key_id" {
+  description = "The ID of the created KMS key for encryption"
+  value       = try(aws_kms_key.instance["create"].id, null)
+}
+
+output "kms_key_arn" {
+  description = "The ARN of the created KMS key for encryption"
+  value       = try(aws_kms_key.instance["create"].arn, null)
+}
+
+output "kms_key_alias" {
+  description = "The alias of the created KMS key for encryption"
+  value       = try(aws_kms_alias.instance["create"].name, null)
+}
+
+output "monitoring_warning" {
+  description = "Warning if detailed monitoring is not enabled."
+  value       = var.monitoring ? "" : "We recommend enabling detailed monitoring for better observability."
+}
+
+output "ssm_instance_profile_name" {
+  description = "The name of the created SSM instance profile"
+  value       = try(aws_iam_instance_profile.ssm[0].name, null)
+}
+
+output "ssm_role_name" {
+  description = "The name of the created SSM IAM role"
+  value       = try(aws_iam_role.ssm[0].name, null)
+}

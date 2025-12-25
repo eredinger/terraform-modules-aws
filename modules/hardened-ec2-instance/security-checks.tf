@@ -1,7 +1,7 @@
-check "imds_v2_check" {
+check "imds_security_check" {
   assert {
-    condition     = aws_instance.instance.metadata_options[0].http_tokens == "required"
-    error_message = "[SECURITY] IMDSv1 is vulnerable to SSRF attacks. Enforce IMDSv2 (CVE-2021-27090)"
+    condition     = aws_instance.instance.metadata_options[0].http_endpoint == "disabled" || (aws_instance.instance.metadata_options[0].http_endpoint == "enabled" && aws_instance.instance.metadata_options[0].http_tokens == "required")
+    error_message = "[SECURITY] If IMDS is enabled, IMDSv2 must be required to prevent SSRF attacks (CVE-2021-27090)."
   }
 }
 
